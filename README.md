@@ -1,21 +1,26 @@
-# Next.js template
+# 🌸 Flori
 
-This is a Next.js template with shadcn/ui.
+Flori is a modern flower discovery and care application that helps users explore different flower species, learn how to care for them, and build their own digital flower collection. Designed with a clean and intuitive interface, Flori makes plant information accessible for beginners, hobbyists, and gardening enthusiasts alike.
 
-## Adding components
+## Features
 
-To add components to your app, run the following command:
+* 🌼 Browse a collection of flowers with beautiful imagery
+* 🔍 Search flowers by name
+* 📖 View detailed flower information and characteristics
+* 🌱 Learn proper watering, sunlight, and maintenance requirements
+* ❤️ Save favorite flowers for quick access
+* 📱 Responsive interface for desktop and mobile devices
+* ⚡ Fast and lightweight user experience
 
-```bash
-npx shadcn@latest add button
-```
+## Tech Stack
 
-This will place the ui components in the `components` directory.
+* **Next.js**
+* **TypeScript**
+* **React**
+* **Tailwind CSS**
+* **shadcn/ui**
 
-## Using components
 
-To use the components in your app, import them as follows:
 
-```tsx
-import { Button } from "@/components/ui/button";
-```
+
+
