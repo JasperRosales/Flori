@@ -48,11 +48,11 @@ export default async function FlowerPage({
       <FlowerDetail flower={flower} />
       <nav
         aria-label="Garden beds"
-        className="mt-16 border-t border-border/60"
+        className="neu-inset mt-16 border-t border-border/60"
       >
         <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-6 sm:px-6">
           <p className="font-mono text-xs text-muted-foreground">
-            {category.emoji} Garden bed: {category.label}
+            Garden bed: {category.label}
           </p>
           <p className="font-mono text-xs text-muted-foreground">
             {flower.name} · {flower.bloomSeason.join(", ")}

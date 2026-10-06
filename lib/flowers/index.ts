@@ -23,15 +23,28 @@ export const flowers: Flower[] = [
 
 export const categoryMeta: Record<
   FlowerCategory,
-  { label: string; emoji: string }
+  { label: string }
 > = {
-  romance: { label: "Romance", emoji: "🌹" },
-  spring: { label: "Spring", emoji: "🌷" },
-  summer: { label: "Summer", emoji: "🌻" },
-  wildflowers: { label: "Wildflowers", emoji: "🌼" },
-  "herbs & foliage": { label: "Herbs & Foliage", emoji: "🌿" },
-  exotic: { label: "Exotic", emoji: "🦜" },
-  "autumn & winter": { label: "Autumn & Winter", emoji: "🍂" },
+  romance: { label: "Romance" },
+  spring: { label: "Spring" },
+  summer: { label: "Summer" },
+  wildflowers: { label: "Wildflowers" },
+  "herbs & foliage": { label: "Herbs & Foliage" },
+  exotic: { label: "Exotic" },
+  "autumn & winter": { label: "Autumn & Winter" },
+}
+
+const flowerImageMap: Record<string, string> = {
+  rose: "/rose.jpg",
+  tulip: "/tulip.jpg",
+  lily: "/lily.jpeg",
+  "lily-of-the-valley": "/lily-of-the-valley.jpg",
+  "gerbera-daisy": "/gerbera-daisy.jpg",
+  carnation: "/carnation.jpg",
+}
+
+export function getFlowerImage(slug: string): string | undefined {
+  return flowerImageMap[slug]
 }
 
 export function getFlower(slug: string): Flower | undefined {

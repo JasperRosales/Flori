@@ -1,7 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { Flower2, Search, X } from "lucide-react"
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { Flower2, X } from "lucide-react"
 
 import { FlowerCard } from "@/components/flower-card"
 import { flowerCategories, searchFlowers } from "@/lib/flowers"
@@ -12,69 +13,46 @@ type Category = FlowerCategory | "all"
 
 const allCategories: Category[] = ["all", ...flowerCategories]
 
-const INITIAL_VISIBLE = 12
-const REVEAL_CHUNK = 12
-
-function useLazyReveal(total: number) {
-  const [prevTotal, setPrevTotal] = React.useState(total)
-  const [visible, setVisible] = React.useState(INITIAL_VISIBLE)
-  const sentinelRef = React.useRef<HTMLDivElement>(null)
-
-  if (prevTotal !== total) {
-    setPrevTotal(total)
-    setVisible(INITIAL_VISIBLE)
-  }
-
-  React.useEffect(() => {
-    const sentinel = sentinelRef.current
-    if (!sentinel || visible >= total) return
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setVisible((value) => value + REVEAL_CHUNK)
-        }
-      },
-      { rootMargin: "400px 0px" }
-    )
-
-    observer.observe(sentinel)
-    return () => observer.disconnect()
-  }, [visible, total])
-
-  return { visible, sentinelRef }
-}
+const PAGE_SIZE = 8
 
 export function GardenSearch({ flowers }: { flowers: Flower[] }) {
   const [query, setQuery] = React.useState("")
   const [category, setCategory] = React.useState<Category>("all")
+  const [page, setPage] = React.useState(1)
+  const reducedMotion = useReducedMotion()
 
   const results = React.useMemo(
     () => searchFlowers(query, category, flowers),
     [query, category, flowers]
   )
+  const pageCount = Math.max(1, Math.ceil(results.length / PAGE_SIZE))
+  const currentPage = Math.min(page, pageCount)
+  const paginatedFlowers = results.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE
+  )
+
+  React.useEffect(() => {
+    setPage(1)
+  }, [query, category])
 
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-4">
         <div className="relative mx-auto w-full max-w-xl">
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground"
-          />
           <input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search by name, color, meaning… (e.g. “red”, “I love you”, “gerbera”)"
-            className="h-11 w-full rounded-full border border-border bg-card pr-10 pl-11 text-sm shadow-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="neu-inset h-12 w-full rounded-xl pr-10 pl-4 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/40"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery("")}
               aria-label="Clear search"
-              className="absolute top-1/2 right-3 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="neu-control absolute top-1/2 right-3 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <X aria-hidden="true" className="size-3.5" />
             </button>
@@ -88,10 +66,10 @@ export function GardenSearch({ flowers }: { flowers: Flower[] }) {
               type="button"
               onClick={() => setCategory(item)}
               className={cn(
-                "rounded-full border px-3.5 py-1.5 text-xs font-medium capitalize transition-all",
+                "neu-control rounded-lg border px-3.5 py-1.5 text-xs font-medium capitalize",
                 category === item
-                  ? "border-primary bg-primary text-primary-foreground shadow-sm"
-                  : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "neu-raised-soft text-muted-foreground hover:border-primary/40 hover:text-foreground"
               )}
             >
               {item === "all" ? "All flowers" : item}
@@ -108,9 +86,15 @@ export function GardenSearch({ flowers }: { flowers: Flower[] }) {
       </p>
 
       {results.length > 0 ? (
-        <LazyGrid flowers={results} />
+        <PaginatedGrid
+          flowers={paginatedFlowers}
+          page={currentPage}
+          pageCount={pageCount}
+          onPageChange={setPage}
+          reducedMotion={Boolean(reducedMotion)}
+        />
       ) : (
-        <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-border bg-card/60 px-6 py-16 text-center">
+        <div className="neu-raised-soft flex flex-col items-center gap-3 rounded-2xl border-dashed px-6 py-16 text-center">
           <Flower2 aria-hidden="true" className="size-8 text-muted-foreground" />
           <p className="font-heading text-lg font-semibold">No blooms match</p>
           <p className="max-w-sm text-sm text-muted-foreground">
@@ -123,22 +107,76 @@ export function GardenSearch({ flowers }: { flowers: Flower[] }) {
   )
 }
 
-function LazyGrid({ flowers }: { flowers: Flower[] }) {
-  const { visible, sentinelRef } = useLazyReveal(flowers.length)
-
+function PaginatedGrid({
+  flowers,
+  page,
+  pageCount,
+  onPageChange,
+  reducedMotion,
+}: {
+  flowers: Flower[]
+  page: number
+  pageCount: number
+  onPageChange: (page: number) => void
+  reducedMotion: boolean
+}) {
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {flowers.slice(0, visible).map((flower) => (
-          <FlowerCard key={flower.slug} flower={flower} />
-        ))}
-      </div>
-      {visible < flowers.length && (
-        <div
-          ref={sentinelRef}
-          aria-hidden="true"
-          className="h-px"
-        />
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={page}
+          initial={reducedMotion ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={reducedMotion ? undefined : { opacity: 0, y: -10 }}
+          transition={{ duration: 0.25 }}
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+        >
+          {flowers.map((flower, index) => (
+            <FlowerCard
+              key={flower.slug}
+              flower={flower}
+              index={index}
+            />
+          ))}
+        </motion.div>
+      </AnimatePresence>
+      {pageCount > 1 && (
+        <nav className="flex items-center justify-center gap-2 pt-2" aria-label="Garden pages">
+          <button
+            type="button"
+            onClick={() => onPageChange(page - 1)}
+            disabled={page === 1}
+            className="neu-control neu-raised-soft rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground hover:border-primary/40 hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+          >
+            Previous
+          </button>
+          <div className="flex items-center gap-1" aria-label={`Page ${page} of ${pageCount}`}>
+            {Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => (
+              <button
+                key={pageNumber}
+                type="button"
+                onClick={() => onPageChange(pageNumber)}
+                aria-current={pageNumber === page ? "page" : undefined}
+                className={cn(
+                  "neu-control size-9 rounded-lg border text-xs font-medium",
+                  pageNumber === page
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "neu-raised-soft text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                )}
+              >
+                {pageNumber}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => onPageChange(page + 1)}
+            disabled={page === pageCount}
+            className="neu-control neu-raised-soft rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground hover:border-primary/40 hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+          >
+            Next
+          </button>
+        </nav>
       )}
     </>
   )
