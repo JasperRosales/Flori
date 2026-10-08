@@ -75,14 +75,14 @@ export function FlowerCard({
                   +{(flower.colorMeanings ?? []).length - 4}
                 </span>
               )}
-              <span className="ml-2 text-[0.7rem] font-medium text-muted-foreground">
+              <span className="ml-2 text-[0.65rem] font-medium text-muted-foreground">
                 color meanings
               </span>
             </span>
           )}
           {hasQuantities && (
             <span className="neu-raised-soft ml-auto inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[0.58rem] leading-none font-medium whitespace-nowrap text-secondary-foreground">
-              <span aria-hidden="true">#</span> count speaks
+              #counts
             </span>
           )}
         </div>
