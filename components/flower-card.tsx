@@ -40,7 +40,6 @@ export function FlowerCard({
           <FlowerVisual
             flower={flower}
             className="size-14 rounded-2xl transition-transform duration-300 group-hover:scale-105"
-            priority={index < 2}
           />
           <span className="neu-raised-soft inline-flex rounded-full px-2.5 py-1 text-[0.7rem] font-medium text-muted-foreground">
             {category.label}

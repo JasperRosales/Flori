@@ -24,16 +24,16 @@ export default function Page() {
               perfect bloom and the story it tells.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-8 flex items-center justify-center gap-2">
               <a
                 href="#garden"
-                className="neu-control neu-3d-button inline-flex h-11 items-center gap-2 rounded-xl border-primary bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                className="neu-control neu-3d-button inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl border-primary bg-primary px-2 text-[0.7rem] font-medium whitespace-nowrap text-primary-foreground hover:bg-primary/90 sm:h-11 sm:flex-none sm:gap-2 sm:px-5 sm:text-sm"
               >
                 Explore the garden <ArrowRight aria-hidden="true" className="size-4" />
               </a>
               <Link
                 href="/language-of-numbers"
-                className="neu-control neu-3d-button neu-raised-soft inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-medium text-foreground hover:border-primary/40 hover:bg-muted"
+                className="neu-control neu-3d-button neu-raised-soft inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-1 rounded-xl px-2 text-[0.7rem] font-medium whitespace-nowrap text-foreground hover:border-primary/40 hover:bg-muted sm:h-11 sm:flex-none sm:gap-2 sm:px-5 sm:text-sm"
               >
                 The language of numbers
               </Link>
@@ -44,7 +44,10 @@ export default function Page() {
               {flowerCategories.length} garden beds · every meaning known
             </p>
 
-            <div aria-hidden="true" className="neu-inset mx-auto mt-12 h-2 w-24 rounded-full" />
+            <div
+              aria-hidden="true"
+              className="neu-inset mx-auto mt-12 hidden h-2 w-24 rounded-full sm:block"
+            />
           </div>
         </section>
 

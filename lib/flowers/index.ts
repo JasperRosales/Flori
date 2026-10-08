@@ -34,17 +34,8 @@ export const categoryMeta: Record<
   "autumn & winter": { label: "Autumn & Winter" },
 }
 
-const flowerImageMap: Record<string, string> = {
-  rose: "/rose.jpg",
-  tulip: "/tulip.jpg",
-  lily: "/lily.jpeg",
-  "lily-of-the-valley": "/lily-of-the-valley.jpg",
-  "gerbera-daisy": "/gerbera-daisy.jpg",
-  carnation: "/carnation.jpg",
-}
-
-export function getFlowerImage(slug: string): string | undefined {
-  return flowerImageMap[slug]
+export function getFlowerImage(slug: string): string {
+  return `/${slug}.jpg`
 }
 
 export function getFlower(slug: string): Flower | undefined {

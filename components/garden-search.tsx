@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
-import { Flower2, X } from "lucide-react"
+import { ChevronLeft, ChevronRight, Flower2, X } from "lucide-react"
 
 import { FlowerCard } from "@/components/flower-card"
 import { flowerCategories, searchFlowers } from "@/lib/flowers"
@@ -141,16 +141,24 @@ function PaginatedGrid({
         </motion.div>
       </AnimatePresence>
       {pageCount > 1 && (
-        <nav className="flex items-center justify-center gap-2 pt-2" aria-label="Garden pages">
+        <nav
+          className="flex w-full items-center justify-between gap-2 pt-2 lg:justify-center"
+          aria-label="Garden pages"
+        >
           <button
             type="button"
             onClick={() => onPageChange(page - 1)}
             disabled={page === 1}
-            className="neu-control neu-raised-soft rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground hover:border-primary/40 hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+            className="neu-control neu-raised-soft inline-flex min-w-0 flex-1 items-center justify-center gap-1 rounded-lg px-2 py-2 text-xs font-medium text-muted-foreground hover:border-primary/40 hover:text-foreground disabled:pointer-events-none disabled:opacity-40 sm:flex-none sm:px-3"
           >
-            Previous
+            <ChevronLeft aria-hidden="true" className="size-3.5 sm:hidden" />
+            <span className="hidden lg:inline">Previous</span>
+            <span className="lg:hidden">Prev</span>
           </button>
-          <div className="flex items-center gap-1" aria-label={`Page ${page} of ${pageCount}`}>
+          <div
+            className="hidden items-center gap-1 lg:flex"
+            aria-label={`Page ${page} of ${pageCount}`}
+          >
             {Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => (
               <button
                 key={pageNumber}
@@ -168,13 +176,18 @@ function PaginatedGrid({
               </button>
             ))}
           </div>
+          <span className="text-center text-xs font-medium text-muted-foreground lg:hidden">
+            Page {page} of {pageCount}
+          </span>
           <button
             type="button"
             onClick={() => onPageChange(page + 1)}
             disabled={page === pageCount}
-            className="neu-control neu-raised-soft rounded-lg px-3 py-2 text-xs font-medium text-muted-foreground hover:border-primary/40 hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+            className="neu-control neu-raised-soft inline-flex min-w-0 flex-1 items-center justify-center gap-1 rounded-lg px-2 py-2 text-xs font-medium text-muted-foreground hover:border-primary/40 hover:text-foreground disabled:pointer-events-none disabled:opacity-40 sm:flex-none sm:px-3"
           >
-            Next
+            <span className="lg:hidden">Next</span>
+            <span className="hidden lg:inline">Next</span>
+            <ChevronRight aria-hidden="true" className="size-3.5 sm:hidden" />
           </button>
         </nav>
       )}
