@@ -284,7 +284,9 @@ function Glasshouse({ bed }: { bed: BedLayout }) {
       </group>
       {/* Raised bed inside */}
       <Bedding bed={{ ...bed, width: bed.width - 0.3, depth: bed.depth - 0.5 }} height={0.24} edge={materials.clay} />
-      <pointLight ref={light} position={[0, 1.5, 0]} color="#ffc98a" distance={6} decay={2} intensity={0} />
+      {!runtime.lite && (
+        <pointLight ref={light} position={[0, 1.5, 0]} color="#ffc98a" distance={6} decay={2} intensity={0} />
+      )}
     </group>
   )
 }
