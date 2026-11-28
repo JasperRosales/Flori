@@ -83,7 +83,7 @@ export function Bouquet() {
     []
   )
 
-  useFrame((_, dt) => {
+  useFrame(({ gl }, dt) => {
     const { count, countList } = gardenStore.get()
     const n = Math.min(Math.max(parseInt(count, 10) || 1, 1), MAX)
     const key = `${countList}-${n}`
@@ -134,6 +134,8 @@ export function Bouquet() {
       mesh.instanceMatrix.needsUpdate = true
       mesh.computeBoundingSphere()
     }
+    // The stems cast shadows on the table, so redraw them as they grow.
+    gl.shadowMap.needsUpdate = true
     if (!moving) last.current.settled = true
   })
 

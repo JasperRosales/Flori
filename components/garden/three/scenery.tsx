@@ -8,9 +8,11 @@ import {
   Color,
   DoubleSide,
   Group,
+  InstancedMesh,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  Object3D,
   ShaderMaterial,
   Shape,
   ShapeGeometry,
@@ -548,9 +550,11 @@ export function Butterflies() {
   )
 }
 
+const fly = new Object3D()
+
 export function Fireflies() {
   const count = 70
-  const group = useRef<Group>(null)
+  const mesh = useRef<InstancedMesh>(null)
   const material = useMemo(
     () =>
       new MeshBasicMaterial({
@@ -573,32 +577,37 @@ export function Fireflies() {
     })
   }, [])
 
+  // One instanced draw for the whole swarm.
   useFrame(({ clock, camera }) => {
-    const root = group.current
-    if (!root) return
-    root.visible = runtime.night > 0.02
+    const swarm = mesh.current
+    if (!swarm) return
+    swarm.visible = runtime.night > 0.02
+    if (!swarm.visible) return
     material.setValues({ opacity: runtime.night })
     const t = runtime.reduced ? 0 : clock.elapsedTime
-    root.children.forEach((m, i) => {
-      const s = seeds[i]
-      m.position.set(
+    fly.quaternion.copy(camera.quaternion)
+    seeds.forEach((s, i) => {
+      fly.position.set(
         s.x + Math.sin(t * s.s + s.p) * 0.5,
         s.y + Math.sin(t * s.s * 1.7 + s.p) * 0.25,
         s.z + Math.cos(t * s.s * 0.8 + s.p) * 0.5
       )
-      m.quaternion.copy(camera.quaternion)
       const blink = 0.5 + 0.5 * Math.sin(t * 2.2 + s.p * 3)
-      m.scale.setScalar(0.08 + blink * 0.1)
+      fly.scale.setScalar(0.08 + blink * 0.1)
+      fly.updateMatrix()
+      swarm.setMatrixAt(i, fly.matrix)
     })
+    swarm.instanceMatrix.needsUpdate = true
   })
 
   return (
-    <group ref={group}>
-      {seeds.map((_, i) => (
-        <mesh key={i} material={material} raycast={noRaycast}>
-          <planeGeometry args={[1, 1]} />
-        </mesh>
-      ))}
-    </group>
+    <instancedMesh
+      ref={mesh}
+      args={[undefined, material, count]}
+      frustumCulled={false}
+      raycast={noRaycast}
+    >
+      <planeGeometry args={[1, 1]} />
+    </instancedMesh>
   )
 }

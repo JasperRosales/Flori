@@ -22,6 +22,8 @@ export const runtime = {
   /** First frame time, once the scene is up. -1 until then. */
   start: -1,
   reduced: false,
+  /** Touch devices: fewer lights and pixels. Set before the first render. */
+  lite: false,
   /** 0 = day, 1 = night; eases when the theme changes. */
   night: 0,
 }
@@ -102,11 +104,14 @@ export function Hotspot({
   onSelect?: () => void
 }) {
   const ref = useRef<Group>(null)
-  useFrame((_, dt) => {
+  useFrame(({ gl }, dt) => {
     const group = ref.current
     if (!group) return
     const k = gardenStore.get().hovered === id ? 1.025 : 1
+    if (Math.abs(group.scale.x - k) < 1e-4) return
     group.scale.lerp(scaleTarget.set(k, k, k), 1 - Math.exp(-12 * dt))
+    if (Math.abs(group.scale.x - k) < 1e-4) group.scale.setScalar(k)
+    gl.shadowMap.needsUpdate = true
   })
 
   const over = (e: ThreeEvent<PointerEvent>) => {
