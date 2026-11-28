@@ -16,6 +16,24 @@ type Category = FlowerCategory | "all"
 const allCategories: Category[] = ["all", ...flowerCategories]
 
 const PAGE_SIZE = 8
+const PHONE_PAGE_SIZE = 4
+const PHONE_QUERY = "(max-width: 639px)"
+
+function subscribePhone(onChange: () => void) {
+  const mq = window.matchMedia(PHONE_QUERY)
+  mq.addEventListener("change", onChange)
+  return () => mq.removeEventListener("change", onChange)
+}
+
+/** Phones show a single column, so fewer cards per page. */
+function usePageSize() {
+  const phone = React.useSyncExternalStore(
+    subscribePhone,
+    () => window.matchMedia(PHONE_QUERY).matches,
+    () => false
+  )
+  return phone ? PHONE_PAGE_SIZE : PAGE_SIZE
+}
 
 /** The bed filter lives in the garden store, so the camera can follow it. */
 function setCategory(category: Category) {
@@ -34,6 +52,7 @@ export function GardenSearch({ flowers }: { flowers: Flower[] }) {
     [filterKey]
   )
   const reducedMotion = useReducedMotion()
+  const pageSize = usePageSize()
   const top = React.useRef<HTMLDivElement>(null)
 
   // After paging from the bottom of a long list, bring the grid back up.
@@ -49,11 +68,11 @@ export function GardenSearch({ flowers }: { flowers: Flower[] }) {
     () => searchFlowers(query, category, flowers),
     [query, category, flowers]
   )
-  const pageCount = Math.max(1, Math.ceil(results.length / PAGE_SIZE))
+  const pageCount = Math.max(1, Math.ceil(results.length / pageSize))
   const currentPage = Math.min(page, pageCount)
   const paginatedFlowers = results.slice(
-    (currentPage - 1) * PAGE_SIZE,
-    currentPage * PAGE_SIZE
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
   )
 
   return (

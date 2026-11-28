@@ -41,18 +41,21 @@ export function Hero() {
         perfect bloom and the story it tells.
       </p>
 
-      <div className="mt-8 flex flex-wrap items-center gap-2">
+      <div className="mt-8 flex items-center gap-2 sm:flex-wrap">
         <a
           href="#garden"
-          className="neu-control neu-3d-button inline-flex h-11 items-center justify-center gap-2 rounded-xl border-primary bg-primary px-5 text-sm font-medium whitespace-nowrap text-primary-foreground hover:bg-primary/90"
+          className="neu-control neu-3d-button inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border-primary bg-primary px-3 text-xs font-medium whitespace-nowrap sm:flex-none sm:gap-2 sm:px-5 sm:text-sm text-primary-foreground hover:bg-primary/90"
         >
-          Explore the garden <ArrowRight aria-hidden="true" className="size-4" />
+          <span className="sm:hidden">Explore garden</span>
+          <span className="hidden sm:inline">Explore the garden</span>
+          <ArrowRight aria-hidden="true" className="size-4 max-[359px]:hidden" />
         </a>
         <a
           href="#numbers"
-          className="neu-control neu-3d-button neu-raised-soft inline-flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-medium whitespace-nowrap text-foreground hover:border-primary/40 hover:bg-muted"
+          className="neu-control neu-3d-button neu-raised-soft inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-xs font-medium whitespace-nowrap sm:flex-none sm:px-5 sm:text-sm text-foreground hover:border-primary/40 hover:bg-muted"
         >
-          The language of numbers
+          <span className="sm:hidden">Language of numbers</span>
+          <span className="hidden sm:inline">The language of numbers</span>
         </a>
       </div>
 
