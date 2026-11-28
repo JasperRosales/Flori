@@ -57,7 +57,7 @@ export default function LanguageOfNumbersPage() {
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">
       <Link
-        href="/"
+        href="/#numbers"
         className="neu-control neu-raised-soft inline-flex rounded-full px-3.5 py-1.5 text-xs font-medium text-muted-foreground hover:border-primary/40 hover:text-foreground"
       >
         Back to the garden
@@ -102,7 +102,7 @@ export default function LanguageOfNumbersPage() {
 
       <p className="neu-raised-soft mt-12 rounded-3xl border-dashed p-6 text-center text-sm leading-relaxed text-muted-foreground">
         Find the bloom for your message —{" "}
-        <Link href="/" className="font-medium text-primary underline-offset-4 hover:underline">
+        <Link href="/#garden" className="font-medium text-primary underline-offset-4 hover:underline">
           wander the garden
         </Link>
         .

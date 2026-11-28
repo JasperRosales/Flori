@@ -281,3 +281,172 @@
       transform: translateZ(0);
     }
 }
+
+/* ------------------------------------------------------------------ */
+/* 3D garden (home page)                                                */
+/* ------------------------------------------------------------------ */
+
+/* Glass card that floats over the garden. */
+@utility garden-panel {
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  border-radius: calc(var(--radius) * 2);
+  background: color-mix(in srgb, var(--card) 84%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  backdrop-filter: blur(14px) saturate(1.1);
+  box-shadow:
+    0 24px 60px -28px color-mix(in srgb, var(--neu-dark) 90%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--neu-light) 45%, transparent);
+  transition: box-shadow 400ms ease, border-color 400ms ease;
+}
+
+/* A sprig of colour along the top edge of the live panel. */
+.garden-panel::before {
+  position: absolute;
+  top: -1px;
+  left: 1.5rem;
+  width: 2.5rem;
+  height: 3px;
+  border-radius: 9999px;
+  background: var(--primary);
+  content: "";
+  opacity: 0.35;
+  transition: width 400ms ease, opacity 400ms ease;
+}
+
+[data-live] .garden-panel {
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+}
+
+[data-live] .garden-panel::before {
+  width: 4.5rem;
+  opacity: 1;
+}
+
+/* The hero sits straight on the scene on desktop, like a title card. */
+@media (min-width: 1024px) {
+  section .garden-panel.garden-panel-bare {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    padding: 0;
+  }
+  section .garden-panel.garden-panel-bare::before {
+    display: none;
+  }
+}
+
+
+@utility garden-chip {
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  background: color-mix(in srgb, var(--card) 86%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.garden-rail {
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+@media (min-width: 1024px) {
+  .garden-rail {
+    border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+    box-shadow: 0 20px 50px -24px color-mix(in srgb, var(--neu-dark) 95%, transparent);
+  }
+}
+
+.garden-header {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--background) 88%, transparent),
+    color-mix(in srgb, var(--background) 45%, transparent) 65%,
+    transparent
+  );
+}
+
+.garden-footer {
+  border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  background: color-mix(in srgb, var(--background) 88%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+/* Before WebGL is up (or if it never is): a soft garden haze. */
+.garden-fallback {
+  background:
+    radial-gradient(60% 50% at 70% 30%, color-mix(in srgb, var(--secondary) 45%, transparent), transparent 70%),
+    radial-gradient(50% 45% at 25% 85%, color-mix(in srgb, var(--primary) 30%, transparent), transparent 70%),
+    var(--background);
+}
+
+/* Keeps panel text readable where it overlaps the scene. */
+.garden-scrim {
+  background: linear-gradient(to top, var(--background) 6%, transparent 52%);
+}
+
+@media (min-width: 1024px) {
+  .garden-scrim {
+    background: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--background) 92%, transparent),
+      color-mix(in srgb, var(--background) 78%, transparent) 32%,
+      color-mix(in srgb, var(--background) 30%, transparent) 46%,
+      transparent 60%
+    );
+  }
+}
+
+html[data-freelook] {
+  overflow: hidden;
+}
+
+html[data-freelook] #garden-content {
+  opacity: 0;
+  pointer-events: none !important;
+}
+
+html[data-freelook] #garden-content * {
+  pointer-events: none !important;
+}
+
+#garden-content {
+  transition: opacity 400ms ease;
+}
+
+@utility scrollbar-hide {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes cut-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@utility animate-cut {
+  animation: cut-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-cut {
+    animation: none !important;
+  }
+  #garden-content,
+  .garden-panel,
+  .garden-panel::before {
+    transition: none !important;
+  }
+}

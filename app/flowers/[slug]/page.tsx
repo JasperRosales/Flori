@@ -1,7 +1,10 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
+import Link from "next/link"
+
 import { FlowerDetail } from "@/components/flower-detail"
+import { getBed } from "@/lib/garden/layout"
 import { categoryMeta, flowerCategories, getAllSlugs, getFlower } from "@/lib/flowers"
 
 type Params = { slug: string }
@@ -51,9 +54,12 @@ export default async function FlowerPage({
         className="neu-inset mt-16 border-t border-border/60"
       >
         <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-6 sm:px-6">
-          <p className="font-mono text-xs text-muted-foreground">
+          <Link
+            href={`/?bed=${getBed(flower.category)?.key ?? ""}#garden`}
+            className="font-mono text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
             Garden bed: {category.label}
-          </p>
+          </Link>
           <p className="font-mono text-xs text-muted-foreground">
             {flower.name} · {flower.bloomSeason.join(", ")}
           </p>
