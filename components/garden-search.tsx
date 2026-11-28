@@ -5,8 +5,10 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { ChevronLeft, ChevronRight, Flower2, X } from "lucide-react"
 
 import { FlowerCard } from "@/components/flower-card"
-import { flowerCategories, searchFlowers } from "@/lib/flowers"
+import { categoryMeta, flowerCategories, searchFlowers } from "@/lib/flowers"
 import type { Flower, FlowerCategory } from "@/lib/flowers"
+import { getBed } from "@/lib/garden/layout"
+import { gardenStore, useGarden } from "@/lib/garden/store"
 import { cn } from "@/lib/utils"
 
 type Category = FlowerCategory | "all"
@@ -15,11 +17,33 @@ const allCategories: Category[] = ["all", ...flowerCategories]
 
 const PAGE_SIZE = 8
 
+/** The bed filter lives in the garden store, so the camera can follow it. */
+function setCategory(category: Category) {
+  gardenStore.set({ bed: category })
+}
+
 export function GardenSearch({ flowers }: { flowers: Flower[] }) {
   const [query, setQuery] = React.useState("")
-  const [category, setCategory] = React.useState<Category>("all")
-  const [page, setPage] = React.useState(1)
+  const category = useGarden((s) => s.bed)
+  // The page resets to 1 whenever the query or the bed changes.
+  const filterKey = `${query}|${category}`
+  const [paging, setPaging] = React.useState({ key: filterKey, page: 1 })
+  const page = paging.key === filterKey ? paging.page : 1
+  const setPage = React.useCallback(
+    (next: number) => setPaging({ key: filterKey, page: next }),
+    [filterKey]
+  )
   const reducedMotion = useReducedMotion()
+  const top = React.useRef<HTMLDivElement>(null)
+
+  // After paging from the bottom of a long list, bring the grid back up.
+  const changePage = React.useCallback((next: number) => {
+    setPage(next)
+    const rect = top.current?.getBoundingClientRect()
+    if (rect && rect.top < 0) {
+      window.scrollBy({ top: rect.top - 96, behavior: reducedMotion ? "auto" : "smooth" })
+    }
+  }, [reducedMotion, setPage])
 
   const results = React.useMemo(
     () => searchFlowers(query, category, flowers),
@@ -31,10 +55,6 @@ export function GardenSearch({ flowers }: { flowers: Flower[] }) {
     (currentPage - 1) * PAGE_SIZE,
     currentPage * PAGE_SIZE
   )
-
-  React.useEffect(() => {
-    setPage(1)
-  }, [query, category])
 
   return (
     <div className="flex flex-col gap-8">
@@ -59,12 +79,18 @@ export function GardenSearch({ flowers }: { flowers: Flower[] }) {
           )}
         </div>
 
-        <div className="flex flex-wrap justify-center gap-2">
+        <div className="flex flex-wrap justify-center gap-2" aria-label="Garden beds">
           {allCategories.map((item) => (
             <button
               key={item}
               type="button"
               onClick={() => setCategory(item)}
+              aria-pressed={category === item}
+              title={
+                item === "all"
+                  ? "Crane over every bed"
+                  : `Walk to the ${getBed(item)?.shotName.toLowerCase() ?? item}`
+              }
               className={cn(
                 "neu-control rounded-lg border px-3.5 py-1.5 text-xs font-medium capitalize",
                 category === item
@@ -78,11 +104,17 @@ export function GardenSearch({ flowers }: { flowers: Flower[] }) {
         </div>
       </div>
 
-      <p className="text-center font-mono text-xs text-muted-foreground" aria-live="polite">
+      <p
+        ref={top}
+        className="scroll-mt-24 text-center font-mono text-xs text-muted-foreground"
+        aria-live="polite"
+      >
         {results.length === 1
           ? "1 bloom found"
           : `${results.length} blooms found`}{" "}
-        in the garden
+        {category === "all"
+          ? "in the garden"
+          : `in the ${categoryMeta[category].label} bed`}
       </p>
 
       {results.length > 0 ? (
@@ -90,7 +122,7 @@ export function GardenSearch({ flowers }: { flowers: Flower[] }) {
           flowers={paginatedFlowers}
           page={currentPage}
           pageCount={pageCount}
-          onPageChange={setPage}
+          onPageChange={changePage}
           reducedMotion={Boolean(reducedMotion)}
         />
       ) : (
@@ -105,6 +137,23 @@ export function GardenSearch({ flowers }: { flowers: Flower[] }) {
       )}
     </div>
   )
+}
+
+/** Page buttons around the current page: 1 … 4 5 6 … 15 */
+function pageWindow(page: number, pageCount: number): (number | null)[] {
+  if (pageCount <= 7) {
+    return Array.from({ length: pageCount }, (_, index) => index + 1)
+  }
+  const start = Math.max(2, Math.min(page - 1, pageCount - 4))
+  const end = Math.min(pageCount - 1, Math.max(page + 1, 5))
+  const middle = Array.from({ length: end - start + 1 }, (_, index) => start + index)
+  return [
+    1,
+    ...(start > 2 ? [null] : []),
+    ...middle,
+    ...(end < pageCount - 1 ? [null] : []),
+    pageCount,
+  ]
 }
 
 function PaginatedGrid({
@@ -129,7 +178,7 @@ function PaginatedGrid({
           animate={{ opacity: 1, y: 0 }}
           exit={reducedMotion ? undefined : { opacity: 0, y: -10 }}
           transition={{ duration: 0.25 }}
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2"
         >
           {flowers.map((flower, index) => (
             <FlowerCard
@@ -159,7 +208,16 @@ function PaginatedGrid({
             className="hidden items-center gap-1 lg:flex"
             aria-label={`Page ${page} of ${pageCount}`}
           >
-            {Array.from({ length: pageCount }, (_, index) => index + 1).map((pageNumber) => (
+            {pageWindow(page, pageCount).map((pageNumber, index) =>
+              pageNumber === null ? (
+                <span
+                  key={`gap-${index}`}
+                  aria-hidden="true"
+                  className="w-5 text-center text-xs text-muted-foreground"
+                >
+                  …
+                </span>
+              ) : (
               <button
                 key={pageNumber}
                 type="button"
@@ -174,7 +232,8 @@ function PaginatedGrid({
               >
                 {pageNumber}
               </button>
-            ))}
+              )
+            )}
           </div>
           <span className="text-center text-xs font-medium text-muted-foreground lg:hidden">
             Page {page} of {pageCount}

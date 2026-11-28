@@ -3,6 +3,8 @@ import Link from "next/link"
 import { FlowerVisual } from "@/components/flower-visual"
 import type { Flower } from "@/lib/flowers"
 import { categoryMeta } from "@/lib/flowers"
+import { imageCredits } from "@/lib/flowers/image-credits"
+import { getBed } from "@/lib/garden/layout"
 
 function SectionHeading({
   title,
@@ -29,14 +31,16 @@ export function FlowerDetail({ flower }: { flower: Flower }) {
   const category = categoryMeta[flower.category]
   const colors = flower.colorMeanings ?? []
   const quantities = flower.quantityMeanings ?? []
+  const credit = imageCredits[flower.slug]
+  const bed = getBed(flower.category)
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">
       <Link
-        href="/"
+        href={bed ? `/?bed=${bed.key}#garden` : "/#garden"}
         className="neu-control neu-raised-soft inline-flex items-center rounded-full px-3.5 py-1.5 text-xs font-medium text-muted-foreground hover:border-primary/40 hover:text-foreground"
       >
-        Back to the garden
+        Back to the {category.label} bed
       </Link>
 
       <header className="mt-8 flex flex-col gap-6 sm:flex-row sm:items-center">
@@ -71,6 +75,21 @@ export function FlowerDetail({ flower }: { flower: Flower }) {
           </div>
         </div>
       </header>
+
+      {credit && (
+        <p className="mt-3 font-mono text-[0.65rem] text-muted-foreground">
+          Photo:{" "}
+          <a
+            href={credit.source}
+            target="_blank"
+            rel="noreferrer"
+            className="underline-offset-2 hover:text-foreground hover:underline"
+          >
+            {credit.author}
+          </a>{" "}
+          · {credit.license} · Wikimedia Commons
+        </p>
+      )}
 
       <p className="mt-8 max-w-3xl text-base leading-relaxed text-foreground/85 sm:text-lg">
         {flower.description}
