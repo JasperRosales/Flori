@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { Flower2 } from "lucide-react"
 
 import { FlowerVisual } from "@/components/flower-visual"
 import type { Flower } from "@/lib/flowers"
@@ -94,6 +95,14 @@ export function FlowerDetail({ flower }: { flower: Flower }) {
       <p className="mt-8 max-w-3xl text-base leading-relaxed text-foreground/85 sm:text-lg">
         {flower.description}
       </p>
+
+      <Link
+        href={`/bouquet?add=${flower.slug}`}
+        className="neu-control neu-3d-button mt-6 inline-flex h-11 items-center gap-2 rounded-xl border-primary bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+      >
+        <Flower2 aria-hidden="true" className="size-4" />
+        Put it in a bouquet
+      </Link>
 
       <section className="mt-12">
         <SectionHeading

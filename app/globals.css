@@ -474,3 +474,21 @@ html[data-freelook] #garden-content * {
     transition: none !important;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Bouquet: print only the picture                                      */
+/* ------------------------------------------------------------------ */
+
+@media print {
+  body:has(> .print-sheet) > :not(.print-sheet) {
+    display: none !important;
+  }
+
+  .print-sheet {
+    display: block !important;
+    width: 100%;
+    max-height: 100vh;
+    object-fit: contain;
+    margin: 0 auto;
+  }
+}

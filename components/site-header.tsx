@@ -63,7 +63,8 @@ export function SiteHeader() {
         <nav className="pointer-events-auto flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
           {home ? (
             // Plain anchor, so the garden cuts the camera instead of jumping.
-            <a href="#garden" className={navLink}>
+            // Narrow phones drop it (the hero has its own link) to keep one row.
+            <a href="#garden" className={cn(navLink, "max-[419px]:hidden")}>
               Garden
             </a>
           ) : (
@@ -73,6 +74,9 @@ export function SiteHeader() {
           )}
           <Link href="/language-of-numbers" className={navLink}>
             Numbers
+          </Link>
+          <Link href="/bouquet" className={navLink}>
+            Bouquet
           </Link>
           {home && <FreeLookButton />}
           <button

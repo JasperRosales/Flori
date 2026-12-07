@@ -84,7 +84,7 @@ export function GardenSearch({ flowers }: { flowers: Flower[] }) {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search by name, color, meaning… (e.g. “red”, “I love you”, “gerbera”)"
-            className="neu-inset h-12 w-full rounded-xl pr-10 pl-4 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/40"
+            className="neu-inset h-12 w-full rounded-xl pr-10 pl-4 text-base outline-none sm:text-sm placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring/40"
           />
           {query && (
             <button
