@@ -47,9 +47,10 @@ const TAG_LINES = 5
  * What the bouquet says, for the tag tied to the ribbon: each stem's
  * meaning, then what the number of stems means when that number has one.
  */
-export function readTag(items: { slug: string; tone: number; count: number }[]): Tag {
+export function readTag(items: { slug: string; tone: number; count: number; primary?: boolean }[]): Tag {
   const lines: TagLine[] = []
-  for (const item of items) {
+  // The primary flowers lead the tag.
+  for (const item of [...items].sort((a, b) => Number(!!b.primary) - Number(!!a.primary))) {
     const flower = getFlower(item.slug)
     if (!flower) continue
     const tone = toneOf(flower, item.tone)

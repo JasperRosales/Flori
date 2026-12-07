@@ -17,6 +17,10 @@ import type { Piece, PieceKind } from "./greens"
  * - With no heads (lavender, herbs, baby's breath...), a tied bunch:
  *   every stem fans up out of the paper, longest in the middle.
  *
+ * Flowers marked primary are drawn biggest and placed in the middle, the
+ * rest smaller around them. With none marked (or all of them), every
+ * flower is the same size.
+ *
  * The paper, the bow and the space the picture gives the bouquet all
  * follow the result, so a single stem and a hundred both look made.
  */
@@ -54,7 +58,11 @@ const pieceKind: Partial<Record<Look["kind"], PieceKind>> = {
 
 const generalGreens = ["#5d7d52", "#6b8a57", "#4f6c48", "#7c9a62"]
 
-type Stem = { look: Look; k: number; of: number }
+type Stem = { look: Look; k: number; of: number; primary: boolean }
+
+/** Primary flowers against the rest, when some are primary. */
+const PRIMARY = 1.4
+const SECONDARY = 0.78
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi)
 
@@ -66,11 +74,17 @@ function spread<T extends Stem>(list: T[], random: () => number) {
     .map((o) => o.s)
 }
 
-/** How wide a head is against its height: side-on flowers are narrow. */
-function footprint(slug: string) {
+/** Whether a head is drawn side-on, and so narrower than it is tall. */
+function sideways(slug: string) {
   const form = formOf(slug)
-  const side = form.paint !== "bloom" && sideOn.has(form.paint)
-  return { s: form.scale ?? 1, area: side ? 0.6 : 1, side }
+  return form.paint !== "bloom" && sideOn.has(form.paint)
+}
+
+/** Primaries in the middle of the list, the rest either side of them. */
+function centred<T extends Stem>(list: T[]) {
+  const rest = list.filter((s) => !s.primary)
+  const mid = Math.ceil(rest.length / 2)
+  return [...rest.slice(0, mid), ...list.filter((s) => s.primary), ...rest.slice(mid)]
 }
 
 export function arrange(items: BouquetItem[], seed: number): Arrangement {
@@ -81,25 +95,34 @@ export function arrange(items: BouquetItem[], seed: number): Arrangement {
     const look = lookOf(item.slug, item.tone)
     if (!look) continue
     for (let k = 0; k < item.count && stems.length < STEMS_MAX; k++) {
-      stems.push({ look, k, of: item.count })
+      stems.push({ look, k, of: item.count, primary: !!item.primary })
     }
   }
+  // Primaries stand out only against stems that aren't.
+  const featured = stems.some((s) => s.primary) && stems.some((s) => !s.primary)
+  const weight = (s: Stem) => (!featured ? 1 : s.primary ? PRIMARY : SECONDARY)
+  // Thin stems grow less than heads, or they'd swamp the bouquet.
+  const grow = (s: Stem) => Math.sqrt(weight(s))
+
   const kindOf = (s: Stem) => pieceKind[s.look.kind]
   const focal = stems.filter((s) => !kindOf(s))
-  const spikes = spread(stems.filter((s) => kindOf(s) === "spike"), random)
+  const spikes = centred(spread(stems.filter((s) => kindOf(s) === "spike"), random))
   const greens = spread(stems.filter((s) => kindOf(s) && kindOf(s) !== "spike" && kindOf(s) !== "spray"), random)
   const sprays = spread(stems.filter((s) => kindOf(s) === "spray"), random)
   const thin = spikes.length + greens.length + sprays.length
 
-  // Biggest blooms first, so they land in the middle.
+  // Primaries first, so they land in the middle; the rest mixed.
   const order = focal
-    .map((s) => ({ s, key: -(formOf(s.look.slug).scale ?? 1) * 10 + s.k / s.of + random() * 0.05 }))
+    .map((s) => ({ s, key: -weight(s) * 10 + s.k / s.of + random() * 0.3 }))
     .sort((a, b) => a.key - b.key)
     .map((o) => o.s)
 
   // Pack the heads by area, at a head size of 1: each sits as far out as
   // the room the ones before it took.
-  const fps = order.map((s) => footprint(s.look.slug))
+  const fps = order.map((s) => {
+    const side = sideways(s.look.slug)
+    return { s: weight(s), area: side ? 0.6 : 1, side }
+  })
   let used = 0
   const unit = fps.map((fp) => {
     const d = 0.9 * Math.sqrt(used)
@@ -107,10 +130,9 @@ export function arrange(items: BouquetItem[], seed: number): Arrangement {
     return d
   })
   const rawR = fps.reduce((m, fp, i) => Math.max(m, unit[i] + fp.s), 0)
-  // Heads stay a believable size: big when few, smaller when many; posies
-  // of little flowers get a little more, so they aren't lost.
+  // Heads stay a believable size: big when few, smaller when many.
   const mean = fps.reduce((sum, fp) => sum + fp.s, 0) / Math.max(fps.length, 1)
-  const H = rawR ? clamp((130 + 24 * Math.sqrt(order.length)) / rawR, 42, Math.min(120, 90 / Math.sqrt(mean))) : 60
+  const H = rawR ? clamp((130 + 24 * Math.sqrt(order.length)) / rawR, 42, 90 / Math.sqrt(mean)) : 60
   const bunch = order.length === 0
 
   // Thin stems need room of their own round a small dome.
@@ -142,10 +164,10 @@ export function arrange(items: BouquetItem[], seed: number): Arrangement {
     }
   })
   // Balance the heads over the stems: a few placed on the spiral can lean.
-  const weight = heads.reduce((sum, h) => sum + h.r * h.r, 0)
-  if (weight) {
-    const cx = heads.reduce((sum, h) => sum + h.x * h.r * h.r, 0) / weight
-    const cy = heads.reduce((sum, h) => sum + (h.y + lift) * h.r * h.r, 0) / weight
+  const mass = heads.reduce((sum, h) => sum + h.r * h.r, 0)
+  if (mass) {
+    const cx = heads.reduce((sum, h) => sum + h.x * h.r * h.r, 0) / mass
+    const cy = heads.reduce((sum, h) => sum + (h.y + lift) * h.r * h.r, 0) / mass
     for (const h of heads) {
       h.x -= cx
       h.y -= cy
@@ -169,7 +191,6 @@ export function arrange(items: BouquetItem[], seed: number): Arrangement {
   })
   const ruffGreen = (i: number) => generalGreens[i % generalGreens.length]
   const jitter = (amount: number) => (random() - 0.5) * amount
-  const tall = (s: Stem) => Math.sqrt(s.look.size)
 
   const rim: Piece[] = []
   const fillers: Piece[] = []
@@ -177,7 +198,7 @@ export function arrange(items: BouquetItem[], seed: number): Arrangement {
   if (bunch) {
     // A tied bunch: stems fan up out of the paper's mouth, the middle ones
     // longest, so the tips make a soft dome.
-    const all = spread([...spikes, ...greens, ...sprays], random)
+    const all = centred(spread([...spikes, ...greens, ...sprays], random))
     const n = all.length
     const fan = clamp(0.12 + 0.07 * n, 0.2, 0.8)
     const mouth = lift - radius * 0.76
@@ -192,7 +213,7 @@ export function arrange(items: BouquetItem[], seed: number): Arrangement {
       const t = n === 1 ? 0 : (i / (n - 1) - 0.5) * 2
       const a = -Math.PI / 2 + t * fan + jitter(0.12)
       const kind = kindOf(s)!
-      const reach = (radius * 2 + 150) * tall(s) * (1 - 0.22 * t * t) * (0.92 + random() * 0.16)
+      const reach = (radius * 2 + 150) * grow(s) * (1 - 0.22 * t * t) * (0.92 + random() * 0.16)
       const len = kind === "spray" ? reach * 0.72 : kind === "herb" || kind === "tuft" ? reach * 0.85 : reach
       const target = kind === "spray" ? fillers : rim
       const p = piece(s, kind, t * radius * 0.35, -mouth + 30, a, len)
@@ -208,7 +229,7 @@ export function arrange(items: BouquetItem[], seed: number): Arrangement {
       const t = spikes.length === 1 ? 0 : (i / (spikes.length - 1) - 0.5) * 2
       const a = -Math.PI / 2 + t * upright + jitter(0.15)
       const hidden = radius * 0.8
-      const shown = clamp(H * 3.2 * tall(s), radius * 0.45, radius * 0.95) * (0.9 + random() * 0.2)
+      const shown = clamp(H * 3.2, radius * 0.45, radius * 0.95) * grow(s) * (0.9 + random() * 0.2)
       const p = piece(s, "spike", Math.cos(a) * radius * 0.15, -lift + radius * 0.2, a, hidden + shown)
       p.from = hidden / (hidden + shown)
       if (spikes.length > 6) p.bare = i % Math.ceil(spikes.length / 6) !== 0
@@ -230,7 +251,7 @@ export function arrange(items: BouquetItem[], seed: number): Arrangement {
       const a = -Math.PI / 2 + t * wide + jitter(0.18)
       const out =
         kind === "fern" || kind === "branch" ? H * 2.2 : kind === "herb" || kind === "ivy" ? H * 1.7 : kind === "tuft" ? H : H * 0.9 * Math.min(1, mean)
-      const len = (radius * 0.7 + out * (s ? tall(s) : 1)) * (0.9 + random() * 0.2)
+      const len = (radius * 0.7 + out * (s ? grow(s) : 1)) * (0.9 + random() * 0.2)
       const d = radius * 0.3
       rim.push(piece(s, kind, Math.cos(a) * d * 1.1, -lift + Math.sin(a) * d * 0.9, a, len, ruffGreen(i)))
     })
@@ -240,7 +261,7 @@ export function arrange(items: BouquetItem[], seed: number): Arrangement {
       const t = sprays.length === 1 ? jitter(0.6) : (i / (sprays.length - 1) - 0.5) * 2
       const a = -Math.PI / 2 + t * 1.4 + jitter(0.3)
       const d = radius * (0.5 + random() * 0.35)
-      const len = H * 2 * (0.9 + random() * 0.2)
+      const len = H * 2 * grow(s) * (0.9 + random() * 0.2)
       const cx = Math.cos(a) * d * 1.05
       const cy = -lift + Math.sin(a) * d * 0.9
       fillers.push(piece(s, "spray", cx - Math.cos(a) * len * 0.45, cy - Math.sin(a) * len * 0.45, a + jitter(0.4), len))
@@ -254,7 +275,7 @@ export function arrange(items: BouquetItem[], seed: number): Arrangement {
   let top = paperTop
   let half = radius * 0.72 * Math.cos(0.3 * fan) + paperTop * Math.sin(0.3 * fan)
   for (const h of heads) {
-    top = Math.max(top, -h.y + h.r * (footprint(h.slug).side ? 1.2 : 1))
+    top = Math.max(top, -h.y + h.r * (sideways(h.slug) ? 1.2 : 1))
     half = Math.max(half, Math.abs(h.x) + h.r)
   }
   for (const p of [...rim, ...fillers]) {

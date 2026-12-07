@@ -19,6 +19,8 @@ export type BouquetItem = {
   /** Index into the flower's tones (lib/bouquet/meanings.ts). */
   tone: number
   count: number
+  /** Drawn biggest, in the middle. With no primaries, all are one size. */
+  primary?: boolean
 }
 
 export type Bouquet = {
@@ -52,7 +54,7 @@ export const emptyBouquet: Bouquet = {
 export const starterBouquet: Bouquet = {
   ...emptyBouquet,
   items: [
-    { slug: "rose", tone: 0, count: 3 },
+    { slug: "rose", tone: 0, count: 3, primary: true },
     { slug: "baby-s-breath", tone: 0, count: 2 },
     { slug: "eucalyptus", tone: 0, count: 2 },
   ],
@@ -62,6 +64,7 @@ export type Action =
   | { type: "add"; slug: string; tone?: number }
   | { type: "count"; index: number; count: number }
   | { type: "tone"; index: number; tone: number }
+  | { type: "primary"; index: number; primary: boolean }
   | { type: "remove"; index: number }
   | { type: "clear" }
   | { type: "set"; patch: Partial<Omit<Bouquet, "items">> }
@@ -102,6 +105,11 @@ export function reduce(state: Bouquet, action: Action): Bouquet {
       items[action.index] = { ...items[action.index], tone: action.tone }
       return { ...state, items }
     }
+    case "primary": {
+      const items = [...state.items]
+      items[action.index] = { ...items[action.index], primary: action.primary }
+      return { ...state, items }
+    }
     case "remove":
       return { ...state, items: state.items.filter((_, i) => i !== action.index) }
     case "clear":
@@ -133,6 +141,7 @@ export function loadDraft(): Bouquet | null {
         slug: item.slug,
         tone: Math.min(Math.max(0, Math.floor(Number(item.tone) || 0)), tonesOf(getFlower(item.slug)!).length - 1),
         count: Math.min(Math.max(1, Math.floor(Number(item.count) || 1)), STEMS_MAX),
+        primary: item.primary === true,
       }))
     return {
       items,

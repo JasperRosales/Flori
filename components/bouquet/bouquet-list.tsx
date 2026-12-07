@@ -1,7 +1,7 @@
 "use client"
 
 import Image from "next/image"
-import { Minus, Plus, Shuffle, X } from "lucide-react"
+import { Minus, Plus, Shuffle, Star, X } from "lucide-react"
 import * as React from "react"
 
 import { getFlower, getFlowerImage } from "@/lib/flowers"
@@ -22,6 +22,7 @@ export function BouquetList({
 }) {
   const total = totalStems(items)
   const count = readTag(items).count
+  const starred = items.filter((item) => item.primary).length
 
   if (!items.length) {
     return (
@@ -34,6 +35,13 @@ export function BouquetList({
   return (
     <div className="mt-6">
       <h3 className="font-heading text-base font-semibold">In your bouquet</h3>
+      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+        {!starred
+          ? "Every flower is the same size. Star one or more to make them the primary flowers, drawn biggest."
+          : starred === items.length
+            ? "Every flower is starred, so they're all the same size. Unstar some to make them smaller."
+            : "Starred flowers are the primary ones: biggest, and in the middle. The rest sit smaller around them."}
+      </p>
       <ul className="mt-3 flex flex-col gap-3">
         {items.map((item, index) => {
           const flower = getFlower(item.slug)
@@ -42,17 +50,40 @@ export function BouquetList({
           const tone = toneOf(flower, item.tone)
           const label = stemLabel(flower, tone)
           return (
-            <li key={`${item.slug}-${item.tone}-${index}`} className="neu-raised-soft rounded-2xl p-3">
+            <li
+              key={`${item.slug}-${item.tone}-${index}`}
+              className={cn("neu-raised-soft rounded-2xl p-3", item.primary && "ring-2 ring-accent/70")}
+            >
               <div className="flex items-start gap-3">
                 <span className="relative size-11 shrink-0 overflow-hidden rounded-lg bg-muted">
                   <Image src={getFlowerImage(flower.slug)} alt="" fill sizes="44px" className="object-cover" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="font-heading text-sm font-semibold">{label}</p>
+                  <p className="font-heading text-sm font-semibold">
+                    {label}
+                    {item.primary ? (
+                      <span className="ml-2 inline-block rounded-full bg-accent/20 px-2 py-0.5 align-middle font-sans text-[0.65rem] font-semibold tracking-wide text-foreground/80 uppercase">
+                        Primary
+                      </span>
+                    ) : null}
+                  </p>
                   <p className="text-xs leading-relaxed text-muted-foreground">
                     {tone.meaning ?? flower.meanings[0]?.term}
                   </p>
                 </div>
+                <button
+                  type="button"
+                  aria-pressed={!!item.primary}
+                  onClick={() => dispatch({ type: "primary", index, primary: !item.primary })}
+                  aria-label={`Primary flower: ${label}`}
+                  title={item.primary ? "Primary: drawn biggest. Tap to make it the same size as the rest." : "Make it a primary flower, drawn biggest"}
+                  className={cn(
+                    "inline-flex size-8 shrink-0 items-center justify-center rounded-full hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                    item.primary ? "text-accent" : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <Star aria-hidden="true" className="size-4" fill={item.primary ? "currentColor" : "none"} />
+                </button>
                 <button
                   type="button"
                   onClick={() => dispatch({ type: "remove", index })}
