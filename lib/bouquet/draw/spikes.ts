@@ -14,6 +14,9 @@ export type SpikePaint = {
   color: string
   green: string
   random: () => number
+  /** Start the florets no lower than this, when the stem's foot is hidden. */
+  from?: number
+  bare?: boolean
 }
 
 /** Point on the bowed stem, t from 0 to 1, and the stem's angle there. */
@@ -176,11 +179,11 @@ function oneFloret(ctx: Ctx, f: SpikeForm, s: number, color: string, side: numbe
   }
 }
 
-/** Leaves low on the stem, alternating sides; lupine's are hands of leaflets. */
-function spikeLeaves(ctx: Ctx, l: SpikeLeaves, len: number, bend: number, green: string, random: () => number) {
+/** Leaves just below the florets, alternating sides; lupine's are hands of leaflets. */
+function spikeLeaves(ctx: Ctx, l: SpikeLeaves, len: number, unit: number, from: number, bend: number, green: string, random: () => number) {
   const color = l.color ?? green
   for (let i = 0; i < l.n; i++) {
-    const t = 0.08 + i * 0.1
+    const t = Math.max(0.05, from - 0.04 - i * 0.07)
     const [x, y, a] = at(len, bend, t)
     const side = i % 2 ? 1 : -1
     ctx.save()
@@ -188,20 +191,20 @@ function spikeLeaves(ctx: Ctx, l: SpikeLeaves, len: number, bend: number, green:
     ctx.rotate(a + side * (l.spread ?? 0.7) + (random() - 0.5) * 0.2)
     if (l.shape === "palmate") {
       ctx.strokeStyle = darken(color, 0.15)
-      ctx.lineWidth = Math.max(0.8, len * 0.01)
+      ctx.lineWidth = Math.max(0.8, unit * 0.01)
       ctx.beginPath()
       ctx.moveTo(0, 0)
-      ctx.lineTo(len * 0.1, 0)
+      ctx.lineTo(unit * 0.1, 0)
       ctx.stroke()
-      ctx.translate(len * 0.1, 0)
+      ctx.translate(unit * 0.1, 0)
       for (let k = 0; k < 9; k++) {
         ctx.save()
         ctx.rotate((k / 9) * TAU)
-        leaf(ctx, "lance", len * l.l, len * l.w, color, { veins: 0, drop: false })
+        leaf(ctx, "lance", unit * l.l, unit * l.w, color, { veins: 0, drop: false })
         ctx.restore()
       }
     } else {
-      leaf(ctx, l.shape, len * l.l, len * l.w, color, { veins: 4, drop: false })
+      leaf(ctx, l.shape, unit * l.l, unit * l.w, color, { veins: 4, drop: false })
     }
     ctx.restore()
   }
@@ -220,18 +223,23 @@ export function drawSpike(ctx: Ctx, p: SpikePaint) {
   ctx.quadraticCurveTo(len * 0.5, bend, len, bend * 0.6)
   ctx.stroke()
 
-  if (f.leaves) spikeLeaves(ctx, f.leaves, len, bend, p.green, random)
+  // When the foot of the stem is hidden, the florets start higher; they
+  // are sized by the part that shows, as if that were the whole spike.
+  const natural = f.from ?? 0.3
+  const from = Math.max(natural, p.from ?? 0)
+  const unit = (len * (1 - from)) / (1 - natural)
+  if (f.leaves && !p.bare) spikeLeaves(ctx, f.leaves, len, unit, from, bend, p.green, random)
 
   // Bells and hearts hang on the outside of the bow.
   const hang = bend >= 0 ? 1 : -1
-  const from = f.from ?? 0.3
   for (let i = 0; i < f.count; i++) {
     // Lavender's buds come in whorls, with bare stem between them.
     const whorl = f.floret === "bud" ? Math.floor(i / 4) + (i % 4) * 0.13 : i
-    const t = from + ((whorl + 0.5) / (f.floret === "bud" ? f.count / 4 : f.count)) * (1 - from)
+    const u = (whorl + 0.5) / (f.floret === "bud" ? f.count / 4 : f.count)
+    const t = from + u * (1 - from)
     const [x, y, a] = at(len, bend, t)
-    const taper = f.floret === "panicle" ? 1 - (t - from) / (1 - from) * 0.6 : 1.1 - t * 0.5
-    const s = len * f.size * taper
+    const taper = f.floret === "panicle" ? 1 - u * 0.6 : 1.1 - (natural + u * (1 - natural)) * 0.5
+    const s = unit * f.size * taper
     const side = f.oneSided ? hang : i % 2 ? 1 : -1
     const tone = random() > 0.5 ? p.color : random() > 0.5 ? lighten(p.color, 0.1) : darken(p.color, 0.08)
     ctx.save()

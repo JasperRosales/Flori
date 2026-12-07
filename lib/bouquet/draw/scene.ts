@@ -62,14 +62,27 @@ export function drawScene(ctx: Ctx, bouquet: Bouquet, fonts: Fonts, scale: numbe
 
   const plan = arrange(bouquet.items, bouquet.seed)
   const { radius, lift } = plan
-  // How far the paper reaches above the tie and out to either side.
-  const top = lift + radius * 1.05
-  const reach = radius * 0.7 + top * 0.3
 
-  // Where the ribbon ties, how far the bouquet leans, and how big it is.
+  // Where the ribbon ties and how far the bouquet leans; then as big as
+  // fits above the tie and within the frame, once leaned.
   const tie = withLetter ? { x: 690, y: 890 } : { x: 530, y: 1000 }
   const lean = withLetter ? -0.22 : -0.08
-  const size = Math.min(withLetter ? 1.15 : 1.3, (tie.y - 70) / top, (withLetter ? 400 : 450) / reach)
+  const cos = Math.cos(lean)
+  const sin = Math.sin(lean)
+  let up = 0
+  let left = 0
+  let right = 0
+  for (const [x, y] of [
+    [-plan.half, -plan.top],
+    [plan.half, -plan.top],
+    [-plan.half, 0],
+    [plan.half, 0],
+  ]) {
+    up = Math.max(up, -(x * sin + y * cos))
+    left = Math.max(left, -(x * cos - y * sin))
+    right = Math.max(right, x * cos - y * sin)
+  }
+  const size = Math.min(withLetter ? 1.9 : 2.2, (tie.y - 50) / up, (tie.x - 20) / left, (WIDTH - tie.x - 20) / right)
 
   if (bouquet.items.length) {
     const paint = (c: Ctx) => {
@@ -77,7 +90,7 @@ export function drawScene(ctx: Ctx, bouquet: Bouquet, fonts: Fonts, scale: numbe
       c.translate(tie.x, tie.y)
       c.rotate(lean)
       c.scale(size, size)
-      drawBackWrap(c, wrap, radius, lift)
+      drawBackWrap(c, wrap, radius, lift, plan.fan)
       for (const piece of plan.rim) drawPiece(c, piece)
       // Stems run from each head down to the tie; the front sheet hides most.
       c.lineCap = "round"
@@ -92,6 +105,8 @@ export function drawScene(ctx: Ctx, bouquet: Bouquet, fonts: Fonts, scale: numbe
       for (const piece of plan.fillers) drawPiece(c, piece)
       for (const head of plan.heads) drawHead(c, head)
       drawFrontWrap(c, wrap, radius, lift)
+      // A small posy gets a smaller bow.
+      c.scale(plan.bow, plan.bow)
       drawGather(c, wrap, rng(`gather-${bouquet.seed}`))
       drawRibbon(c, ribbon.color)
       c.restore()
@@ -112,7 +127,7 @@ export function drawScene(ctx: Ctx, bouquet: Bouquet, fonts: Fonts, scale: numbe
   if (bouquet.items.length) {
     // The tag hangs to the right of the bow on a length of twine.
     const tag = readTag(bouquet.items)
-    const knot = { x: tie.x - Math.sin(lean) * 6 * size, y: tie.y + Math.cos(lean) * 6 * size }
+    const knot = { x: tie.x - sin * 6 * size * plan.bow, y: tie.y + cos * 6 * size * plan.bow }
     const h = tagHeight(ctx, tag, fonts.heading)
     // Clear of the bow's right loop, and still on the table.
     const tagX = Math.min(knot.x + 125, WIDTH - 325)

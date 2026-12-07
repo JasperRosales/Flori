@@ -19,12 +19,13 @@ function paperFill(ctx: Ctx, wrap: Wrap, x0: number, x1: number) {
 }
 
 /** Sheets fanned out behind the flowers. */
-export function drawBackWrap(ctx: Ctx, wrap: Wrap, radius: number, lift: number) {
+export function drawBackWrap(ctx: Ctx, wrap: Wrap, radius: number, lift: number, fan = 1) {
   const top = lift + radius * 0.95
   const half = radius * 0.72
+  // A slim posy's sheets stay close together; a full dome's fan wide.
   for (const turn of [-0.3, 0.27, -0.03]) {
     ctx.save()
-    ctx.rotate(turn)
+    ctx.rotate(turn * fan)
     ctx.shadowColor = "rgba(25, 15, 10, 0.3)"
     ctx.shadowBlur = 24 * Math.hypot(ctx.getTransform().a, ctx.getTransform().b)
     ctx.beginPath()

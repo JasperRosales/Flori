@@ -18,6 +18,10 @@ export type Piece = {
   /** False when the stem's colour is only its foliage green. */
   blooms: boolean
   random: () => number
+  /** For spikes: where the florets start, at the least (0 to 1). */
+  from?: number
+  /** For spikes: leave off the leaves, so a crowd of stems isn't all leaf. */
+  bare?: boolean
 }
 
 export type PieceKind = "spike" | "leaf" | "herb" | "fern" | "branch" | "ivy" | "tuft" | "spray"
